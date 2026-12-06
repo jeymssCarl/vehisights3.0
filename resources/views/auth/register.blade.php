@@ -65,7 +65,7 @@
                         <label for="role">Initial Role</label>
                         <div class="select-wrap">
                             <select id="role" disabled>
-                                <option selected>Viewer (pending approval)</option>
+                                <option selected>Viewer (read-only access)</option>
                             </select>
                         </div>
                     </div>
@@ -122,8 +122,8 @@
             </div>
             <ul class="steps">
                 <li class="step"><div class="step-num">1</div><div class="step-text"><strong>Create your account</strong><span>Fill in your official LGU credentials and department.</span></div></li>
-                <li class="step"><div class="step-num">2</div><div class="step-text"><strong>Await verification</strong><span>A super admin will approve your access within 24 hours.</span></div></li>
-                <li class="step"><div class="step-num">3</div><div class="step-text"><strong>Access the dashboard</strong><span>Monitor live vehicle counts and generate traffic reports.</span></div></li>
+                <li class="step"><div class="step-num">2</div><div class="step-text"><strong>Sign in immediately</strong><span>Your account starts with secure viewer access.</span></div></li>
+                <li class="step"><div class="step-num">3</div><div class="step-text"><strong>Request admin access</strong><span>Ask an administrator only if you need to manage records.</span></div></li>
             </ul>
             <div class="panel-bottom">
                 <p class="panel-tagline">Count Smarter.<strong>Decide Faster.</strong></p>

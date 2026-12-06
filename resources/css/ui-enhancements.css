@@ -15,6 +15,101 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+.admin-access-request-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 28%, var(--border, #ddd));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ui-accent) 7%, var(--surface, #fff));
+  color: var(--ui-accent);
+  font: 600 0.73rem/1 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-access-request-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.admin-access-request-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-accent) 13%, var(--surface, #fff));
+  transform: translateY(-1px);
+}
+
+.admin-access-request-btn:disabled {
+  border-color: var(--border, #ddd);
+  background: var(--surface2, #f5f5f4);
+  color: var(--text-muted, #777);
+  cursor: default;
+}
+
+.admin-access-request-btn.is-loading svg {
+  animation: ui-access-spin 700ms linear infinite;
+}
+
+.viewer-access-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 20%, var(--border, #ddd));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ui-accent) 5%, var(--surface, #fff));
+  color: var(--text-muted, #666);
+  font-size: 0.76rem;
+}
+
+.viewer-access-banner strong {
+  color: var(--ui-accent);
+  white-space: nowrap;
+}
+
+/* Viewer accounts keep all read-only pages, filters, charts and exports, while
+   controls that change stored records stay unavailable. The server middleware
+   independently enforces the same boundary. */
+.viewer-readonly :is(
+  #submitManualCount,
+  #startSessionBtn,
+  #bulkDeleteBtn,
+  #trainModelBtn,
+  #emailPdfBtn,
+  #newCameraBtn,
+  .selection-column,
+  .act-btn.edit,
+  .act-btn.delete,
+  .action-icon.edit,
+  .action-icon.delete,
+  .action-icon.stop,
+  .action-icon.cancel-scheduled,
+  [data-admin-only]
+) {
+  display: none !important;
+}
+
+@keyframes ui-access-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 720px) {
+  .admin-access-request-btn {
+    width: 38px;
+    padding: 0;
+  }
+
+  .admin-access-request-btn span { display: none; }
+  .viewer-access-banner { align-items: flex-start; flex-direction: column; gap: 3px; }
+}
+
 ::selection {
   background: color-mix(in srgb, var(--ui-accent) 24%, transparent);
 }

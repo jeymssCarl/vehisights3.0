@@ -66,6 +66,11 @@ class User extends Authenticatable
         return $this->hasOne(EmailVerificationCode::class);
     }
 
+    public function adminAccessRequest()
+    {
+        return $this->hasOne(AdminAccessRequest::class);
+    }
+
     /**
      * Get the cameras created by this user.
      */
@@ -139,7 +144,7 @@ class User extends Authenticatable
      */
     public function isAdmin()
     {
-        return $this->role === 'admin' || $this->role === 'super_admin';
+        return $this->role === 'admin';
     }
 
     /**

@@ -4,6 +4,8 @@ use App\Http\Controllers\Auth\GoogleVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\AdminAccessController;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AutoRecordsController;
 use App\Http\Controllers\AutoSessionIngestController;
 use App\Http\Controllers\DashboardController;
@@ -78,6 +80,11 @@ Route::middleware(['auth'])->group(function () {
     // Logout (POST request for security)
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
+    Route::get('/access/status', [AdminAccessController::class, 'status'])->name('access.status');
+    Route::post('/access/admin-request', [AdminAccessController::class, 'store'])
+        ->middleware('throttle:3,10')
+        ->name('access.admin-request');
+
     // Main application pages
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -100,31 +107,31 @@ Route::middleware(['auth'])->group(function () {
     // AUTO RECORDS (automatic counting from cameras)
     Route::get('/auto-records', [AutoRecordsController::class, 'index'])->name('auto-records');
     Route::get('/auto-records/data', [AutoRecordsController::class, 'data'])->name('auto-records.data');
-    Route::delete('/auto-sessions/delete-all', [AutoRecordsController::class, 'destroyAll'])->name('auto-sessions.delete-all');
-    Route::delete('/auto-sessions/delete-selected', [AutoRecordsController::class, 'destroySelected'])->name('auto-sessions.delete-selected');
-    Route::post('/auto-sessions/start', [AutoSessionIngestController::class, 'start'])->name('auto-sessions.start');
-    Route::post('/auto-sessions/{autoSession}/stop', [AutoSessionIngestController::class, 'stop'])->name('auto-sessions.stop');
-    Route::put('/auto-sessions/{autoSession}', [AutoRecordsController::class, 'update'])->name('auto-sessions.update');
-    Route::delete('/auto-sessions/{autoSession}', [AutoRecordsController::class, 'destroy'])->name('auto-sessions.destroy');
+    Route::delete('/auto-sessions/delete-all', [AutoRecordsController::class, 'destroyAll'])->middleware('admin')->name('auto-sessions.delete-all');
+    Route::delete('/auto-sessions/delete-selected', [AutoRecordsController::class, 'destroySelected'])->middleware('admin')->name('auto-sessions.delete-selected');
+    Route::post('/auto-sessions/start', [AutoSessionIngestController::class, 'start'])->middleware('admin')->name('auto-sessions.start');
+    Route::post('/auto-sessions/{autoSession}/stop', [AutoSessionIngestController::class, 'stop'])->middleware('admin')->name('auto-sessions.stop');
+    Route::put('/auto-sessions/{autoSession}', [AutoRecordsController::class, 'update'])->middleware('admin')->name('auto-sessions.update');
+    Route::delete('/auto-sessions/{autoSession}', [AutoRecordsController::class, 'destroy'])->middleware('admin')->name('auto-sessions.destroy');
 
     // SCHEDULING PANEL
     Route::get('/schedules', [ScheduleController::class, 'index'])->name('schedules');
-    Route::post('/schedules', [ScheduleController::class, 'store'])->name('schedules.store');
-    Route::put('/schedules/{schedule}', [ScheduleController::class, 'update'])->name('schedules.update');
-    Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy'])->name('schedules.destroy');
-    Route::patch('/schedules/{schedule}/toggle', [ScheduleController::class, 'toggle'])->name('schedules.toggle');
+    Route::post('/schedules', [ScheduleController::class, 'store'])->middleware('admin')->name('schedules.store');
+    Route::put('/schedules/{schedule}', [ScheduleController::class, 'update'])->middleware('admin')->name('schedules.update');
+    Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy'])->middleware('admin')->name('schedules.destroy');
+    Route::patch('/schedules/{schedule}/toggle', [ScheduleController::class, 'toggle'])->middleware('admin')->name('schedules.toggle');
     Route::get('/schedules/{schedule}/logs', [ScheduleController::class, 'logs'])->name('schedules.logs');
 
     // PREDICTIONS PANEL
     Route::get('/predictions', [PredictionController::class, 'index'])->name('predictions');
     Route::post('/predictions/get', [PredictionController::class, 'getPrediction'])->name('predictions.get');
-    Route::post('/predictions/train', [PredictionController::class, 'train'])->name('predictions.train');
+    Route::post('/predictions/train', [PredictionController::class, 'train'])->middleware('admin')->name('predictions.train');
 
     // REPORTS PANEL - Connected to database
     Route::get('/reports', [ReportController::class, 'index'])->name('reports');
     Route::post('/reports/export-csv', [ReportController::class, 'exportCsv'])->name('reports.export-csv');
     Route::post('/reports/generate-pdf', [ReportController::class, 'generatePdf'])->name('reports.generate-pdf');
-    Route::post('/reports/email-pdf', [ReportController::class, 'emailPdf'])->name('reports.email-pdf');
+    Route::post('/reports/email-pdf', [ReportController::class, 'emailPdf'])->middleware('admin')->name('reports.email-pdf');
 
     // Cameras, Admin pages
     Route::get('/cameras', function () {
@@ -154,22 +161,26 @@ Route::middleware(['auth'])->group(function () {
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     })->name('cameras.data');
 
-    Route::get('/admin', function () {
-        return view('admin');
-    })->name('admin');
+    Route::middleware('admin')->group(function () {
+        Route::get('/admin', [AdminController::class, 'index'])->name('admin');
+        Route::patch('/admin/access-requests/{accessRequest}/approve', [AdminController::class, 'approve'])
+            ->name('admin.access-requests.approve');
+        Route::patch('/admin/access-requests/{accessRequest}/reject', [AdminController::class, 'reject'])
+            ->name('admin.access-requests.reject');
+    });
 
     // Store manual count (AJAX)
-    Route::post('/manual-count/store', [ManualCountController::class, 'store'])->name('manual-count.store');
+    Route::post('/manual-count/store', [ManualCountController::class, 'store'])->middleware('admin')->name('manual-count.store');
 
     // EDIT & DELETE routes for sessions (manual records)
     // IMPORTANT: delete-all route must come BEFORE {session} route to avoid conflict
-    Route::delete('/sessions/delete-all', [SessionController::class, 'destroyAll'])->name('sessions.delete-all');
-    Route::delete('/sessions/delete-selected', [SessionController::class, 'destroySelected'])->name('sessions.delete-selected');
-    Route::put('/sessions/{session}', [SessionController::class, 'update'])->name('sessions.update');
-    Route::delete('/sessions/{session}', [SessionController::class, 'destroy'])->name('sessions.destroy');
+    Route::delete('/sessions/delete-all', [SessionController::class, 'destroyAll'])->middleware('admin')->name('sessions.delete-all');
+    Route::delete('/sessions/delete-selected', [SessionController::class, 'destroySelected'])->middleware('admin')->name('sessions.delete-selected');
+    Route::put('/sessions/{session}', [SessionController::class, 'update'])->middleware('admin')->name('sessions.update');
+    Route::delete('/sessions/{session}', [SessionController::class, 'destroy'])->middleware('admin')->name('sessions.destroy');
 
     // FULL UPDATE route for editing vehicle counts (must come BEFORE {session} route)
-    Route::put('/sessions/{session}/full-update', [SessionController::class, 'fullUpdate'])->name('sessions.full-update');
+    Route::put('/sessions/{session}/full-update', [SessionController::class, 'fullUpdate'])->middleware('admin')->name('sessions.full-update');
 });
 
 /*

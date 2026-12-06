@@ -2,7 +2,9 @@ import '../css/ui-enhancements.css';
 
 document.documentElement.classList.add('ui-enhanced');
 
-const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
+const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content
+    || document.querySelector('input[name="_token"]')?.value
+    || '';
 
 const showNotice = ({ title = 'Something needs your attention', message = '', tone = 'warning' } = {}) => {
     let overlay = document.getElementById('uiNoticeModal');
@@ -391,6 +393,104 @@ const initializeNotificationCenter = () => {
     window.setInterval(load, 5000);
 };
 
+const initializeRoleAccess = async () => {
+    const sidebar = document.querySelector('.layout .sidebar');
+    const logoutForm = [...document.querySelectorAll('form')].find(form => {
+        const action = form.getAttribute('action') || '';
+        return /\/logout(?:\?|$)/.test(action) || form.querySelector('.logout-btn');
+    });
+
+    if (!sidebar || !logoutForm || document.querySelector('.admin-access-request-btn')) return;
+
+    let payload;
+    try {
+        const response = await fetch('/access/status', {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin',
+        });
+        if (!response.ok) return;
+        payload = await response.json();
+    } catch (error) {
+        return;
+    }
+
+    document.body.dataset.accountRole = payload.role || 'viewer';
+
+    if (payload.can_manage) {
+        document.body.classList.add('can-manage-records');
+        return;
+    }
+
+    document.body.classList.add('viewer-readonly');
+    document.querySelectorAll('.nav-item[href$="/admin"], .nav-item[href*="/admin?"]').forEach(link => link.remove());
+
+    const content = document.querySelector('.content');
+    if (content && !content.querySelector('.viewer-access-banner')) {
+        const banner = document.createElement('div');
+        banner.className = 'viewer-access-banner';
+        banner.setAttribute('role', 'status');
+        banner.innerHTML = '<strong>Viewer mode</strong><span>You can review records and reports, but editing actions require administrator access.</span>';
+        content.prepend(banner);
+    }
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'admin-access-request-btn';
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg><span></span>';
+
+    const label = button.querySelector('span');
+    const setRequestState = status => {
+        button.dataset.status = status || 'none';
+        button.disabled = status === 'pending';
+        label.textContent = status === 'pending' ? 'Admin request pending' : 'Request admin access';
+        button.title = status === 'pending'
+            ? 'Your administrator access request is waiting for review'
+            : 'Request permission to manage VehiSights records';
+    };
+
+    setRequestState(payload.request_status);
+    logoutForm.parentNode.insertBefore(button, logoutForm);
+
+    button.addEventListener('click', async () => {
+        if (button.disabled) return;
+
+        button.disabled = true;
+        button.classList.add('is-loading');
+        label.textContent = 'Sending request…';
+
+        try {
+            const response = await fetch('/access/admin-request', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({}),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'The request could not be sent.');
+
+            setRequestState(result.request_status || 'pending');
+            showNotice({
+                title: 'Request sent',
+                message: result.message || 'Your administrator access request is waiting for review.',
+                tone: 'success',
+            });
+        } catch (error) {
+            setRequestState(payload.request_status);
+            showNotice({
+                title: 'Request not sent',
+                message: error.message || 'Please check your connection and try again.',
+                tone: 'warning',
+            });
+        } finally {
+            button.classList.remove('is-loading');
+        }
+    });
+};
+
 const initializeEnhancements = () => {
     requestAnimationFrame(() => document.body.classList.add('ui-ready'));
 
@@ -422,6 +522,7 @@ const initializeEnhancements = () => {
     });
 
     initializeNotificationCenter();
+    initializeRoleAccess();
     initializeNavigationSkeleton();
     initializeMobileNavigation();
 };

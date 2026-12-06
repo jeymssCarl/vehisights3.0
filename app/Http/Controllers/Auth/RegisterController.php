@@ -38,9 +38,9 @@ class RegisterController extends Controller
             'department' => 'City Planning',
             'role' => 'viewer',
             'password' => Hash::make($validated['password']),
-            'is_active' => false,
+            'is_active' => true,
         ]);
 
-        return to_route('login')->with('status', 'Account created. Please wait for administrator approval before signing in.');
+        return to_route('login')->with('status', 'Account created. You can now sign in with viewer access.');
     }
 }
