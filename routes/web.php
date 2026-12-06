@@ -16,6 +16,14 @@ use App\Http\Controllers\SessionController;
 use App\Models\Camera;
 use Illuminate\Support\Facades\Route;
 
+// Database-independent endpoint used by the production host during deployment.
+Route::get('/health', function () {
+    return response()->json([
+        'status' => 'ok',
+        'application' => config('app.name'),
+    ]);
+});
+
 /*
 |--------------------------------------------------------------------------
 | Guest Routes (no authentication required)

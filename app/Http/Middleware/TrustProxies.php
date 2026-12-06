@@ -12,7 +12,9 @@ class TrustProxies extends Middleware
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies;
+    // Railway terminates HTTPS before forwarding the request to Apache.
+    // Trust its forwarded headers so Laravel generates secure public URLs.
+    protected $proxies = '*';
 
     /**
      * The headers that should be used to detect proxies.
